@@ -26,3 +26,6 @@ def test_analyze_upload(sample_csv: Path) -> None:
     body = response.json()
     assert body["total_unique_messages"] == 3
     assert body["messages"][0]["received_at"] == "2026-10-26T08:00:00Z"
+    assert body["messages"][1]["severity"] == "high"
+    assert body["messages"][1]["severity_hint"] == "high"
+    assert body["messages"][1]["needs_attention"] is True

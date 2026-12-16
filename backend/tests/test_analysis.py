@@ -13,6 +13,25 @@ def test_category_counts_use_unique_messages(sample_csv: Path) -> None:
     assert sum(report["category_counts"].values()) == 3
     assert report["category_counts"]["delivery"] == 1
     assert report["category_counts"]["account"] == 1
+    assert set(report["category_counts"]) == {
+        "delivery", "payment", "refund", "product_quality", "account", "other"
+    }
+    assert report["category_counts"]["refund"] == 0
+
+
+def test_attention_is_separate_from_sla_and_excludes_duplicates(sample_csv: Path) -> None:
+    report = analyze(
+        sample_csv,
+        now=parse_now("2026-10-26T08:30:00Z"),
+        include_details=True,
+    )
+    by_id = {message["message_id"]: message for message in report["messages"]}
+
+    assert by_id["M002"]["severity"] == "high"
+    assert by_id["M002"]["needs_attention"] is True
+    assert by_id["M002"]["is_urgent"] is False
+    assert by_id["M001"]["needs_attention"] is False
+    assert by_id["M003"]["needs_attention"] is False
 
 
 def test_cli_writes_output_schema(sample_csv: Path, tmp_path: Path) -> None:

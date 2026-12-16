@@ -1,0 +1,84 @@
+from __future__ import annotations
+
+import pandas as pd
+import pytest
+
+from app.classify import classify_keywords, classify_messages
+from app.config import Settings
+from app.llm import Classification, parse_classification
+
+
+@pytest.mark.parametrize(
+    ("subject", "body", "expected_category"),
+    [
+        ("Charged twice", "My card was charged twice.", "payment"),
+        ("ورود ناشناس", "حساب من هک شده و ورود ناشناس می‌بینم", "account"),
+        ("Delivery", "It says delivered but I never received the parcel", "delivery"),
+        ("کالای خطرناک", "دستگاه آتش گرفت و دود کرد", "product_quality"),
+    ],
+)
+def test_critical_content_is_high_even_with_low_hint(
+    subject: str, body: str, expected_category: str
+) -> None:
+    result = classify_keywords(subject, body, "low")
+    assert result.category == expected_category
+    assert result.severity == "high"
+
+
+def test_routine_refund_keeps_non_high_hint() -> None:
+    result = classify_keywords("Refund", "Please return my money", "medium")
+    assert result == Classification(category="refund", severity="medium")
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "not json",
+        '{"category": "made_up", "severity": "high"}',
+        '{"category": "delivery", "severity": "critical"}',
+        '[{"category": "delivery", "severity": "high"}]',
+    ],
+)
+def test_invalid_llm_classification_is_rejected(text: str) -> None:
+    assert parse_classification(text) is None
+
+
+def test_missing_llm_result_uses_rules(monkeypatch: pytest.MonkeyPatch) -> None:
+    settings = Settings(2, "https://llm.example/v1", None, "model", 1)
+    frame = pd.DataFrame(
+        [
+            {
+                "message_id": "M1",
+                "subject": "Charged twice",
+                "body": "My card was charged twice",
+                "severity_hint": "low",
+            }
+        ]
+    )
+    monkeypatch.setattr("app.classify.LLMClient.classify", lambda self, messages: {})
+
+    result = classify_messages(frame, settings).iloc[0]
+
+    assert result == Classification(category="payment", severity="high")
+
+
+def test_model_cannot_downgrade_critical_content(monkeypatch: pytest.MonkeyPatch) -> None:
+    settings = Settings(2, "https://llm.example/v1", None, "model", 1)
+    frame = pd.DataFrame(
+        [
+            {
+                "message_id": "M1",
+                "subject": "Unknown login",
+                "body": "My account was taken over",
+                "severity_hint": "low",
+            }
+        ]
+    )
+    monkeypatch.setattr(
+        "app.classify.LLMClient.classify",
+        lambda self, messages: {
+            "M1": Classification(category="account", severity="low")
+        },
+    )
+
+    assert classify_messages(frame, settings).iloc[0].severity == "high"

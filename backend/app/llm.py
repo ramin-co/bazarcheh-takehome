@@ -6,7 +6,7 @@ from dataclasses import dataclass
 
 import httpx
 
-from .config import CATEGORIES, Settings
+from .config import CATEGORIES, SEVERITIES, Settings
 
 SYSTEM_PROMPT = (
     "You classify customer support messages for Bazarcheh, an Iranian online shop. "
@@ -27,7 +27,22 @@ class MessageToClassify:
 @dataclass(frozen=True)
 class Classification:
     category: str
-    severity: str | None
+    severity: str
+
+
+def parse_classification(text: str) -> Classification | None:
+    """Return a validated model answer, or None when it is unusable."""
+    try:
+        data = json.loads(text)
+    except (json.JSONDecodeError, TypeError):
+        return None
+    if not isinstance(data, dict):
+        return None
+    category = str(data.get("category", "")).strip().lower()
+    severity = str(data.get("severity", "")).strip().lower()
+    if category not in CATEGORIES or severity not in SEVERITIES:
+        return None
+    return Classification(category=category, severity=severity)
 
 
 class LLMClient:
@@ -81,17 +96,11 @@ class LLMClient:
         results: dict[str, Classification] = {}
         with httpx.Client(timeout=self._timeout) as client:
             for message in messages:
-                text = self._complete(client, message)
                 try:
-                    data = json.loads(text)
-                except json.JSONDecodeError:
+                    text = self._complete(client, message)
+                except (httpx.HTTPError, KeyError, TypeError, ValueError):
                     continue
-                category = str(data.get("category", "")).strip().lower()
-                if category not in CATEGORIES:
-                    category = "other"
-                severity = data.get("severity")
-                results[message.message_id] = Classification(
-                    category=category,
-                    severity=str(severity).lower() if severity else None,
-                )
+                classification = parse_classification(text)
+                if classification is not None:
+                    results[message.message_id] = classification
         return results

@@ -8,12 +8,12 @@ from typing import IO, Any
 import pandas as pd
 
 from .classify import classify_messages
-from .config import Settings, get_settings
+from .config import CATEGORIES, Settings, get_settings
 from .dedup import mark_duplicates
 from .drafts import prefetch
 from .ingest import load_messages
 from .orders import extract_order_ref
-from .urgency import is_urgent
+from .urgency import is_unanswered, is_urgent
 
 
 def parse_now(value: str | None) -> datetime:
@@ -32,24 +32,35 @@ def _iso(value: Any) -> str | None:
 
 
 def enrich(df: pd.DataFrame, now: datetime, settings: Settings) -> pd.DataFrame:
-    """Add order_ref, duplicate_of, category and is_urgent columns."""
+    """Add normalized classification, attention and urgency columns."""
     df = df.copy()
     df["order_ref"] = [extract_order_ref(o, b) for o, b in zip(df["order_ref"], df["body"])]
     df["duplicate_of"] = mark_duplicates(df)
 
     canonical = df["duplicate_of"].isna()
-    categories = classify_messages(df[canonical], settings)
-    by_id = dict(zip(df.loc[canonical, "message_id"], categories))
-    df["category"] = [
+    classifications = classify_messages(df[canonical], settings)
+    by_id = dict(zip(df.loc[canonical, "message_id"], classifications))
+    resolved = [
         by_id[dup if dup is not None else mid]
         for mid, dup in zip(df["message_id"], df["duplicate_of"])
+    ]
+    df["category"] = [
+        classification.category for classification in resolved
+    ]
+    df["severity"] = [classification.severity for classification in resolved]
+
+    df["needs_attention"] = [
+        bool(is_canonical) and severity == "high" and is_unanswered(answered, now)
+        for is_canonical, severity, answered in zip(
+            canonical, df["severity"], df["answered_at"]
+        )
     ]
 
     df["is_urgent"] = [
         bool(is_canonical)
-        and is_urgent(hint, received, answered, now, settings.urgent_sla_business_hours)
-        for is_canonical, hint, received, answered in zip(
-            canonical, df["severity_hint"], df["received_at"], df["answered_at"]
+        and is_urgent(severity, received, answered, now, settings.urgent_sla_business_hours)
+        for is_canonical, severity, received, answered in zip(
+            canonical, df["severity"], df["received_at"], df["answered_at"]
         )
     ]
     return df
@@ -77,15 +88,16 @@ def build_report(df: pd.DataFrame, include_details: bool = False) -> dict[str, A
                     "answered_at": _iso(row.answered_at),
                     "subject": row.subject,
                     "body": row.body,
-                    "severity": row.severity_hint,
+                    "severity": row.severity,
                     "severity_hint": row.severity_hint,
+                    "needs_attention": bool(row.needs_attention),
                 }
             )
         messages.append(item)
 
     return {
         "total_unique_messages": int(len(unique)),
-        "category_counts": {str(k): int(v) for k, v in counts.items()},
+        "category_counts": {category: int(counts.get(category, 0)) for category in CATEGORIES},
         "urgent_message_ids": sorted(unique.loc[unique["is_urgent"], "message_id"].tolist()),
         "messages": messages,
     }

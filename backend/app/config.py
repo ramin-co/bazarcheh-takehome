@@ -13,6 +13,8 @@ CATEGORIES: tuple[str, ...] = (
     "other",
 )
 
+SEVERITIES: tuple[str, ...] = ("low", "medium", "high")
+
 
 @dataclass(frozen=True)
 class Settings:
