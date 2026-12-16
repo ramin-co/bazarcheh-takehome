@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import re
 
+from .localization import normalize_digits
+
 ORDER_REF_PATTERN = re.compile(r"BZ-([0-9]+)", re.IGNORECASE)
 
 
@@ -10,7 +12,7 @@ def find_order_ref(text: str | None) -> str | None:
     """Return the first ``BZ-<digits>`` reference in ``text`` (upper-cased prefix)."""
     if not text:
         return None
-    match = ORDER_REF_PATTERN.search(text)
+    match = ORDER_REF_PATTERN.search(normalize_digits(text))
     if match is None:
         return None
     return f"BZ-{match.group(1)}"

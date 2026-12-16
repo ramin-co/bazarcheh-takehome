@@ -6,6 +6,8 @@ from typing import IO
 
 import pandas as pd
 
+from .localization import parse_export_timestamp
+
 COLUMNS: list[str] = [
     "message_id",
     "customer_id",
@@ -20,8 +22,9 @@ COLUMNS: list[str] = [
 
 
 def parse_timestamps(values: pd.Series) -> pd.Series:
-    """Parse export timestamps (ISO-8601, UTC) into tz-aware UTC values."""
-    return pd.to_datetime(values, errors="coerce", utc=True, format="ISO8601")
+    """Parse ISO UTC and Jalali Tehran timestamps into tz-aware UTC values."""
+    parsed = [parse_export_timestamp(value) for value in values]
+    return pd.Series(pd.to_datetime(parsed, errors="coerce", utc=True), index=values.index)
 
 
 def load_messages(source: str | Path | IO[bytes] | IO[str]) -> pd.DataFrame:
@@ -37,12 +40,23 @@ def load_messages(source: str | Path | IO[bytes] | IO[str]) -> pd.DataFrame:
         df[col] = df[col].str.strip()
     df["severity_hint"] = df["severity_hint"].str.lower()
 
-    df = df[df["message_id"] != ""]
+    df = df[df["message_id"] != ""].copy().reset_index(drop=True)
 
-    df["received_at"] = parse_timestamps(df["received_at"])
-    df["answered_at"] = parse_timestamps(df["answered_at"])
+    raw_received = df["received_at"].copy()
+    raw_answered = df["answered_at"].copy()
+    df["received_at"] = parse_timestamps(raw_received)
+    df["answered_at"] = parse_timestamps(raw_answered)
 
-    # discard malformed rows
-    df = df.dropna(subset=["received_at"])
+    invalid_received = df.loc[df["received_at"].isna(), "message_id"].tolist()
+    invalid_answered = df.loc[
+        raw_answered.str.strip().ne("") & df["answered_at"].isna(), "message_id"
+    ].tolist()
+    errors: list[str] = []
+    if invalid_received:
+        errors.append(f"invalid received_at for message IDs: {', '.join(invalid_received)}")
+    if invalid_answered:
+        errors.append(f"invalid answered_at for message IDs: {', '.join(invalid_answered)}")
+    if errors:
+        raise ValueError("; ".join(errors))
 
     return df.reset_index(drop=True)
