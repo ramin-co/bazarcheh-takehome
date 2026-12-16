@@ -76,11 +76,15 @@ class LLMClient:
         response.raise_for_status()
         return response.json()["choices"][0]["message"]["content"]
 
-    def complete_text(self, prompt: str) -> str:
+    def complete_text(self, prompt: str, system_prompt: str | None = None) -> str:
+        messages = []
+        if system_prompt:
+            messages.append({"role": "system", "content": system_prompt})
+        messages.append({"role": "user", "content": prompt})
         payload = {
             "model": self._model,
             "temperature": 0.3,
-            "messages": [{"role": "user", "content": prompt}],
+            "messages": messages,
         }
         with httpx.Client(timeout=self._timeout) as client:
             response = client.post(self._url, json=payload, headers=self._headers)
@@ -98,7 +102,7 @@ class LLMClient:
             for message in messages:
                 try:
                     text = self._complete(client, message)
-                except (httpx.HTTPError, KeyError, TypeError, ValueError):
+                except (httpx.HTTPError, IndexError, KeyError, TypeError, ValueError):
                     continue
                 classification = parse_classification(text)
                 if classification is not None:

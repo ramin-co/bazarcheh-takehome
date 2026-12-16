@@ -29,3 +29,14 @@ def test_analyze_upload(sample_csv: Path) -> None:
     assert body["messages"][1]["severity"] == "high"
     assert body["messages"][1]["severity_hint"] == "high"
     assert body["messages"][1]["needs_attention"] is True
+
+
+def test_draft_without_llm_returns_blocked_response() -> None:
+    response = client.post(
+        "/api/draft",
+        json={"message_id": "M1", "subject": "کمک", "body": "سفارشم نرسیده"},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["blocked"] is True
+    assert response.json()["draft"] == ""
