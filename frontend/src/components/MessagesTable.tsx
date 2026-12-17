@@ -1,44 +1,68 @@
-import type { Message } from '../types';
-import { formatCategory, formatDate } from '../format';
+import { useEffect, useState } from 'react';
+import type { Message } from '../types/api';
+import { formatCategory, formatDate } from '../utils/format';
+import { splitOrderReferences } from '../utils/text';
+import Pagination from './Pagination';
 
-const MAX_ROWS = 200;
-
-function highlightOrders(text: string): string {
-  return text.replace(/BZ-[0-9]+/g, (id) => `<mark class="order-ref">${id}</mark>`);
-}
+const PAGE_SIZE = 10;
 
 export default function MessagesTable({ messages }: { messages: Message[] }) {
-  const rows = messages.slice(0, MAX_ROWS);
+  const [page, setPage] = useState(1);
+  const rows = messages.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+
+  useEffect(() => setPage(1), [messages]);
+
   return (
-    <section className="card">
-      <h2>Messages</h2>
-      {messages.length > MAX_ROWS && (
-        <p className="muted">Showing first {MAX_ROWS} of {messages.length.toLocaleString()}.</p>
+    <section className="workspace-panel messages-panel">
+      {messages.length === 0 ? (
+        <div className="empty-state">
+          <strong>پیامی در این دسته وجود ندارد.</strong>
+          <span>فیلتر دیگری را از ستون دسته‌بندی انتخاب کنید.</span>
+        </div>
+      ) : (
+        <>
+          <div className="table-wrap">
+            <table>
+              <caption className="sr-only">فهرست پیام‌های پشتیبانی</caption>
+              <thead>
+                <tr>
+                  <th>پیام</th>
+                  <th>دسته</th>
+                  <th>وضعیت</th>
+                  <th>سفارش</th>
+                  <th>کانال</th>
+                  <th>زمان دریافت</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((m) => (
+                  <tr key={m.message_id}>
+                    <td className="message-cell" data-label="پیام">
+                      <div className="message-cell-header">
+                        <strong dir="auto">{m.subject || 'بدون موضوع'}</strong>
+                        <code dir="ltr">{m.message_id}</code>
+                      </div>
+                      <div className="table-message" title={m.body}>
+                        {splitOrderReferences(m.body).map((part, index) => (
+                          part.isOrderReference
+                            ? <mark className="order-ref" key={index} dir="ltr">{part.text}</mark>
+                          : <span key={index}>{part.text}</span>
+                        ))}
+                      </div>
+                    </td>
+                    <td data-label="دسته"><span className="table-badge">{formatCategory(m.category)}</span></td>
+                    <td data-label="وضعیت">{m.is_urgent ? <span className="urgent-indicator">فوری</span> : <span className="muted">عادی</span>}</td>
+                    <td className="order-cell" data-label="سفارش"><code dir="ltr">{m.order_ref ?? '—'}</code></td>
+                    <td className="channel-cell" data-label="کانال"><span dir="auto">{m.channel}</span></td>
+                    <td className="date-cell" data-label="زمان دریافت">{formatDate(m.received_at)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <Pagination page={page} pageSize={PAGE_SIZE} totalItems={messages.length} onPageChange={setPage} />
+        </>
       )}
-      <div className="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>ID</th><th>Category</th><th>Urgent</th><th>Order</th>
-              <th>Channel</th><th>Received</th><th>Subject</th><th>Body</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((m) => (
-              <tr key={m.message_id}>
-                <td>{m.message_id}</td>
-                <td>{formatCategory(m.category)}</td>
-                <td>{m.is_urgent ? 'Yes' : ''}</td>
-                <td>{m.order_ref ?? '-'}</td>
-                <td>{m.channel}</td>
-                <td>{formatDate(m.received_at)}</td>
-                <td dir="auto">{m.subject}</td>
-                <td dir="auto" className="body-cell" dangerouslySetInnerHTML={{ __html: highlightOrders(m.body) }} />
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
     </section>
   );
 }

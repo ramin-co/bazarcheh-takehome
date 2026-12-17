@@ -1,0 +1,3 @@
+@use 'tokens' as t;
+
+.container { max-width: t.$content-width; margin-inline: auto; padding: 24px 16px; }

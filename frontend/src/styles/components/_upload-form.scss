@@ -1,0 +1,68 @@
+@use '../tokens' as t;
+
+.upload-card { display: grid; grid-template-columns: minmax(220px,.7fr) minmax(340px,1.3fr); gap: 24px; align-items: center; margin-block-start: 0; padding: 22px; }
+.upload-copy h2 { margin-block-end: 8px; font-size: 22px; }
+.upload-copy p:last-child { margin: 0; }
+.upload-controls { display: grid; gap: 12px; }
+.upload-summary { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 20px; align-items: center; margin-block-start: 0; padding: 14px 16px; }
+.upload-summary-file { display: flex; min-width: 0; gap: 12px; align-items: center; }
+.upload-summary-icon { display: grid; width: 38px; height: 38px; flex: 0 0 38px; place-items: center; border-radius: 11px; background: t.$color-success-soft; color: t.$color-success; font-size: 19px; font-weight: 900; }
+.upload-summary-copy { display: grid; min-width: 0; flex: 1; gap: 1px; text-align: start; }
+.upload-summary-label { color: t.$color-muted; font-size: 11px; font-weight: 700; }
+.upload-summary-copy > strong { display: block; min-width: 0; overflow: hidden; color: t.$color-text; font-size: 15px; text-overflow: ellipsis; white-space: nowrap; }
+.upload-summary-copy > strong bdi, .file-picker-copy strong bdi { unicode-bidi: isolate; }
+.upload-summary-meta { display: flex; flex-wrap: wrap; gap: 4px 14px; color: t.$color-muted; font-size: 12px; }
+.upload-summary-meta span + span::before { content: '•'; margin-inline-end: 14px; color: t.$color-muted; }
+.upload-new-button { flex: 0 0 auto; }
+.upload-cancel { min-height: 34px; padding: 4px 10px; background: transparent; color: t.$color-muted; font-size: 12px; }
+button.upload-cancel:not(:disabled):hover { background: t.$color-border-soft; color: t.$color-text; box-shadow: none; transform: none; }
+
+.file-picker { display: grid; grid-template-columns: auto minmax(0,1fr) auto; gap: 14px; align-items: center; min-height: 104px; padding: 18px; border: 1.5px dashed t.$color-primary-border; border-radius: 14px; background: t.$color-surface-alt; cursor: pointer; transition: border-color 160ms ease, background-color 160ms ease, box-shadow 160ms ease; }
+.file-picker:hover, .file-picker.is-dragging { border-color: t.$color-primary; background: t.$color-primary-soft; box-shadow: inset 0 0 0 1px color-mix(in srgb, t.$color-primary 8%, transparent); }
+.file-picker.has-file { border-style: solid; border-color: t.$color-primary-border; background: t.$color-primary-soft; }
+.file-picker.is-dragging { box-shadow: inset 0 0 0 2px color-mix(in srgb, t.$color-primary 14%, transparent); }
+.file-picker.is-disabled { cursor: default; opacity: .7; }
+.file-picker input { position: absolute; width: 1px; height: 1px; overflow: hidden; opacity: 0; }
+.file-picker-icon { display: grid; width: 48px; height: 48px; place-items: center; border: 1px solid t.$color-primary-border; border-radius: 14px; background: t.$color-surface; color: t.$color-primary-dark; font-size: 22px; font-weight: 800; box-shadow: 0 4px 12px color-mix(in srgb, t.$color-text 6%, transparent); }
+.has-file .file-picker-icon { border-color: t.$color-success; background: t.$color-success-soft; color: t.$color-success; box-shadow: none; }
+.file-picker-copy { display: grid; min-width: 0; gap: 3px; }
+.file-picker-copy strong { overflow: hidden; color: t.$color-text; font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
+.file-picker-copy small { color: t.$color-muted; font-size: 12px; }
+.file-picker-action { padding: 6px 10px; border: 1px solid t.$color-border; border-radius: 8px; background: t.$color-surface; color: t.$color-primary-dark; font-size: 12px; font-weight: 800; white-space: nowrap; }
+
+.advanced-options { color: t.$color-muted; font-size: 13px; }
+.advanced-options summary { cursor: pointer; font-weight: 700; }
+.advanced-options label { display: block; margin-block: 8px 4px; }
+.advanced-help { display: block; margin-block-start: 5px; color: t.$color-muted; }
+.reference-date-picker { display: block !important; width: 100%; }
+.reference-date-input { width: 100%; min-height: 42px; padding: 9px 12px; border: 1px solid t.$color-border; border-radius: t.$radius-control; background: t.$color-surface; color: t.$color-text; cursor: pointer; text-align: start; }
+.reference-date-input:focus { border-color: t.$color-primary; outline: 3px solid color-mix(in srgb, t.$color-primary 12%, transparent); }
+.tehran-calendar.rmdp-wrapper { overflow: hidden; border: 1px solid t.$color-border; border-radius: 14px; background: t.$color-surface; box-shadow: 0 18px 45px color-mix(in srgb, t.$color-text 16%, transparent); font-family: inherit; }
+.tehran-calendar .rmdp-calendar { padding: 10px; background: t.$color-surface; }
+.tehran-calendar .rmdp-header { margin-block-end: 8px; }
+.tehran-calendar .rmdp-header-values { color: t.$color-text; }
+.tehran-calendar .rmdp-week-day { color: t.$color-primary; }
+.tehran-calendar .rmdp-arrow { border-color: t.$color-primary; }
+.tehran-calendar button.rmdp-arrow-container { width: 28px; height: 28px; min-height: 28px; padding: 0; border-radius: 8px; background: transparent; color: t.$color-primary; box-shadow: none; transform: none; }
+.tehran-calendar button.rmdp-arrow-container:hover { background: t.$color-primary-soft; box-shadow: none; transform: none; }
+.tehran-calendar button.rmdp-arrow-container:hover .rmdp-arrow { border-color: t.$color-primary-dark; }
+.tehran-calendar .rmdp-day span { border-radius: 9px; }
+.tehran-calendar .rmdp-day.rmdp-today span { background: t.$color-primary-soft; color: t.$color-primary-dark; }
+.tehran-calendar .rmdp-day.rmdp-selected span:not(.highlight) { background: t.$color-primary; box-shadow: none; }
+.tehran-calendar .rmdp-day:not(.rmdp-day-hidden) span:hover { background: t.$color-primary-soft !important; color: t.$color-primary-dark; }
+.tehran-calendar .rmdp-time-picker { padding: 10px 24px !important; border-top: 1px solid t.$color-border-soft; background: t.$color-surface-alt; }
+.tehran-calendar .rmdp-time-picker div input { width: 42px; min-height: 34px; padding: 4px !important; border: 1px solid t.$color-border; border-radius: 8px; background: t.$color-surface; color: t.$color-text; font-family: inherit; }
+.tehran-calendar .rmdp-time-picker .dvdr { color: t.$color-muted; font-weight: 800; }
+.button-large { width: 100%; min-height: 46px; }
+.spinner { width: 16px; height: 16px; border: 2px solid rgba(255,255,255,.45); border-top-color: #fff; border-radius: 50%; animation: spin .75s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+@media (max-width: 760px) {
+  .upload-card { grid-template-columns: 1fr; gap: 20px; padding: 20px; }
+  .upload-summary { grid-template-columns: minmax(0,1fr); align-items: flex-start; }
+  .upload-summary-meta { display: grid; gap: 1px; }
+  .upload-summary-meta span + span::before { content: none; }
+  .upload-new-button { width: 100%; }
+  .file-picker { grid-template-columns: auto minmax(0,1fr); }
+  .file-picker-action { display: none; }
+}

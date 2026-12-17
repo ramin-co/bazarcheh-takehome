@@ -26,6 +26,8 @@ src/
   hooks/                  TanStack Query adapters for API operations
     useAnalyzeMessages.ts Upload/analysis mutation
     useDraftReply.ts      On-demand draft mutation
+    useColorScheme.ts     Persisted light/dark appearance preference
+    useMinuteClock.ts     Local minute tick without API/LLM requests
   providers/
     QueryProvider.tsx     QueryClient setup and application provider
   components/             React dashboard sections and reusable UI
@@ -34,14 +36,25 @@ src/
     MessagesTable.tsx
     SummaryTiles.tsx
     UploadForm.tsx
+    ThemeToggle.tsx
   services/               Stateful/domain workflows and browser integrations
-    businessTime.ts       Live business-minute calculations if client-owned
+    businessTime.ts       Live Tehran business-minute calculations
     clipboard.ts          Draft approval/copy behavior when extracted
   styles/                 Sass entry point and focused partials
     _tokens.scss
     _base.scss
     _layout.scss
-    _components.scss
+    components/           One partial per rendered component plus shared primitives
+      _app.scss
+      _upload-form.scss
+      _summary-tiles.scss
+      _category-breakdown.scss
+      _dashboard-workspace.scss
+      _attention-list.scss
+      _messages-table.scss
+      _pagination.scss
+      _theme-toggle.scss
+      _shared.scss
     main.scss
   types/                  Shared API and domain types
     api.ts
@@ -152,7 +165,7 @@ Use Sass/SCSS for frontend styling. Install the `sass` package as a development 
 - Keep design tokens and recurring values in `_tokens.scss`.
 - Keep reset, typography, document direction, and element defaults in `_base.scss`.
 - Keep page/grid/responsive structure in `_layout.scss`.
-- Keep dashboard component selectors in `_components.scss`; split a partial further only when its size or ownership justifies it.
+- Keep each dashboard component's selectors in its matching `styles/components` partial. Put only genuinely cross-component primitives in `_shared.scss`.
 - Use Sass modules through `@use`; do not add new `@import` directives.
 - Keep selector nesting shallow and avoid coupling styles to deep DOM structure.
 - Do not introduce Tailwind, CSS Modules, CSS-in-JS, or a component framework alongside Sass.

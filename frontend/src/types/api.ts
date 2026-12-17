@@ -21,8 +21,9 @@ export interface Message {
   answered_at: string | null;
   subject: string;
   body: string;
-  severity: string | null;
+  severity: 'low' | 'medium' | 'high';
   severity_hint: string | null;
+  needs_attention: boolean;
 }
 
 export interface AnalyzeResult {
@@ -32,10 +33,17 @@ export interface AnalyzeResult {
   messages: Message[];
 }
 
+export interface DraftRequest {
+  message_id: string;
+  customer_id: string;
+  subject: string;
+  body: string;
+}
+
 export interface Draft {
   message_id: string;
   draft: string;
-  language: string;
+  language: 'fa' | 'en';
   blocked: boolean;
   warnings: string[];
 }

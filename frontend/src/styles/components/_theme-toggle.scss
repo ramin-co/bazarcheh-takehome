@@ -1,0 +1,24 @@
+.theme-toggle {
+  flex: 0 0 auto;
+  min-height: 40px;
+  padding: 6px 12px;
+  border: 1px solid rgba(255, 255, 255, .2);
+  background: rgba(255, 255, 255, .08);
+  color: #f4f8f8;
+  font-size: 12px;
+  backdrop-filter: blur(8px);
+}
+
+button.theme-toggle:not(:disabled):hover {
+  border-color: rgba(255, 255, 255, .35);
+  background: rgba(255, 255, 255, .14);
+  box-shadow: none;
+  transform: none;
+}
+
+.theme-toggle-icon { display: grid; width: 22px; height: 22px; place-items: center; font-size: 17px; line-height: 1; }
+
+@media (max-width: 520px) {
+  .theme-toggle { width: 40px; padding: 6px; }
+  .theme-toggle-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
+}

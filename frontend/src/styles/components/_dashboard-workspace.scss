@@ -1,0 +1,19 @@
+@use '../tokens' as t;
+
+.workspace-layout { display: grid; grid-template-columns: 280px minmax(0,1fr); gap: 16px; align-items: start; }
+.workspace-card { min-width: 0; padding: 0; overflow: hidden; }
+.workspace-toolbar { display: flex; justify-content: space-between; gap: 12px; align-items: center; padding: 10px 14px 0; border-bottom: 1px solid t.$color-border; background: t.$color-surface-alt; }
+.tabs { display: flex; gap: 6px; }
+.tab { min-height: 42px; padding: 7px 12px 9px; border-radius: 8px 8px 0 0; border-bottom: 3px solid transparent; background: transparent; color: t.$color-muted; }
+button.tab:not(:disabled):hover { background: t.$color-surface-subtle; color: t.$color-text; box-shadow: none; transform: none; }
+.tab.is-active { border-bottom-color: t.$color-primary; background: t.$color-surface; color: t.$color-primary-dark; }
+.tab span { display: grid; min-width: 22px; min-height: 22px; place-items: center; border-radius: 999px; background: t.$color-border-soft; color: t.$color-muted; font-size: 11px; }
+.tab.is-active span { background: t.$color-primary-soft; color: t.$color-primary-dark; }
+.clear-filter { min-height: 34px; padding: 5px 10px; background: transparent; color: t.$color-danger; font-size: 12px; }
+button.clear-filter:not(:disabled):hover { background: t.$color-danger-soft; color: t.$color-danger; box-shadow: none; transform: none; }
+
+@media (max-width: 900px) { .workspace-layout { grid-template-columns: 1fr; } }
+@media (max-width: 760px) {
+  .workspace-toolbar { align-items: stretch; flex-direction: column; padding-inline: 10px; }
+  .tabs { display: grid; grid-template-columns: 1fr 1fr; }
+}

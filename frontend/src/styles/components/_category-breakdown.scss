@@ -1,0 +1,28 @@
+@use '../tokens' as t;
+
+.breakdown { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.category-card { position: sticky; top: 16px; margin-block: 14px; padding: 16px; }
+.category-card .card-heading { margin-block-end: 12px; padding-inline: 4px; }
+.category-card .card-heading h2 { font-size: 17px; }
+.breakdown li { margin: 0; }
+.breakdown li:first-child { margin-block-end: 2px; padding-block-end: 8px; border-bottom: 1px solid t.$color-border-soft; }
+.category-filter { display: flex; width: 100%; min-height: 54px; justify-content: space-between; align-items: center; gap: 10px; padding: 9px 11px; border: 1px solid transparent; border-radius: 10px; background: transparent; color: t.$color-text; text-align: start; }
+.breakdown li:first-child .category-filter { min-height: 44px; }
+button.category-filter:not(:disabled):hover { border-color: t.$color-border; background: t.$color-surface-alt; color: t.$color-text; box-shadow: none; transform: none; }
+.category-filter.is-active { border-color: t.$color-primary-border; border-inline-start: 3px solid t.$color-primary; background: t.$color-primary-soft; color: t.$color-text; box-shadow: 0 3px 10px rgba(48,76,80,.06); }
+button.category-filter.is-active:not(:disabled):hover { border-color: t.$color-primary-border; background: t.$color-primary-soft; box-shadow: 0 3px 10px rgba(48,76,80,.06); }
+.category-filter.is-active .cat-name { color: t.$color-primary-dark; font-weight: 800; }
+.category-filter-copy { display: grid; flex: 1; gap: 7px; }
+.cat-name { font-size: 13px; font-weight: 700; }
+.bar { height: 5px; overflow: hidden; border-radius: 999px; background: t.$color-border-soft; }
+.bar-fill { display: block; height: 100%; border-radius: inherit; background: t.$color-primary; }
+.bar-payment { background: t.$color-primary; }
+.bar-refund { background: #5c7d82; }
+.bar-account { background: #607080; }
+.bar-product_quality { background: #4f6f65; }
+.bar-other { background: #7a8087; }
+.cat-count { display: inline-flex; min-width: 34px; min-height: 26px; align-self: center; align-items: center; justify-content: center; gap: 4px; padding-inline: 7px; border: 1px solid transparent; border-radius: 999px; background: t.$color-border-soft; color: t.$color-muted; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.category-filter.is-active .cat-count { border-color: t.$color-primary-border; background: t.$color-surface; color: t.$color-primary-dark; }
+.category-filter.is-active .cat-count::before { content: '✓'; font-size: 11px; font-weight: 900; }
+
+@media (max-width: 760px) { .category-card { position: static; } }

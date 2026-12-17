@@ -1,30 +1,55 @@
-import { CATEGORIES, type Category } from '../types';
-import { formatCategory } from '../format';
+import { CATEGORIES, type Category } from '../types/api';
+import { formatCategory, formatPercent } from '../utils/format';
 
 interface Props {
   counts: Record<Category, number>;
   total: number;
+  selected: Category | null;
+  onSelect: (category: Category | null) => void;
 }
 
-export default function CategoryBreakdown({ counts, total }: Props) {
+export default function CategoryBreakdown({ counts, total, selected, onSelect }: Props) {
   return (
-    <section className="card">
-      <h2>Categories</h2>
+    <aside className="card category-card" aria-label="فیلتر دسته‌بندی">
+      <div className="card-heading">
+        <div>
+          <h2>فیلتر دسته‌بندی</h2>
+        </div>
+      </div>
       <ul className="breakdown">
+        <li>
+          <button
+            type="button"
+            className={selected === null ? 'category-filter is-active' : 'category-filter'}
+            aria-pressed={selected === null}
+            onClick={() => onSelect(null)}
+          >
+            <span className="cat-name">همه پیام‌ها</span>
+            <span className="cat-count">{total.toLocaleString('fa-IR')}</span>
+          </button>
+        </li>
         {CATEGORIES.map((cat) => {
-          const pct = (counts[cat] / total * 100).toFixed(1);
+          const pct = formatPercent(counts[cat], total);
           return (
             <li key={cat}>
-              <span className="cat-name">{formatCategory(cat)}</span>
-              <span className="bar">
-                <span className="bar-fill" style={{ width: `${pct}%` }} />
-              </span>
-              <span className="cat-count">{counts[cat].toLocaleString()}</span>
-              <span className="cat-pct">{pct}%</span>
+              <button
+                type="button"
+                className={selected === cat ? 'category-filter is-active' : 'category-filter'}
+                aria-pressed={selected === cat}
+                onClick={() => onSelect(cat)}
+              >
+                <span className="category-filter-copy">
+                  <span className="cat-name">{formatCategory(cat)}</span>
+                  <span className="bar" aria-label={`${formatCategory(cat)}: ${pct}`}>
+                    <span className={`bar-fill bar-${cat}`} style={{ width: pct }} />
+                  </span>
+                </span>
+                <span className="cat-count">{counts[cat].toLocaleString('fa-IR')}</span>
+              </button>
             </li>
           );
         })}
       </ul>
-    </section>
+    </aside>
   );
 }

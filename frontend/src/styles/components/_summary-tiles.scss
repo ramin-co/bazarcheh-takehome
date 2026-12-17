@@ -1,0 +1,12 @@
+@use '../tokens' as t;
+
+.tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.tile { display: flex; gap: 16px; align-items: center; margin-block: 12px 2px; }
+.tile-icon { display: grid; width: 48px; height: 48px; place-items: center; border-radius: 14px; font-size: 22px; font-weight: 900; }
+.tile-icon-primary { background: t.$color-primary-soft; color: t.$color-primary; }
+.tile-icon-danger { background: t.$color-danger-soft; color: t.$color-danger; }
+.tile-label { color: t.$color-muted; font-size: 13px; }
+.tile-value { color: t.$color-text; font-size: 32px; font-weight: 800; line-height: 1.2; }
+.tile.urgent .tile-value { color: t.$color-danger; }
+
+@media (max-width: 640px) { .tiles { grid-template-columns: 1fr; } }

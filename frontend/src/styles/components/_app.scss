@@ -1,0 +1,20 @@
+@use '../tokens' as t;
+
+.app-header { padding-block: 18px 50px; background: radial-gradient(circle at 15% 0%, rgba(126,171,173,.18), transparent 34%), linear-gradient(135deg, t.$color-header, t.$color-header-end); color: #fff; }
+.header-content { display: flex; justify-content: space-between; gap: 24px; align-items: center; }
+.header-title { max-width: 720px; }
+.app-header .eyebrow { display: inline-flex; align-items: center; gap: 7px; margin-block-end: 6px; color: #a7c7c8; font-size: 11px; letter-spacing: 0; }
+.app-header .eyebrow::before { content: ''; width: 7px; height: 7px; border-radius: 999px; background: #8fb8b8; box-shadow: 0 0 0 4px rgba(143,184,184,.12); }
+.app-header h1 { margin: 0 0 8px; font-size: clamp(27px, 3.5vw, 39px); font-weight: 800; }
+.header-description { margin: 0; color: rgba(255,255,255,.68); font-size: 13px; }
+.main-content { margin-block-start: -32px; padding-block-end: 48px; }
+.results { margin-block-start: 20px; }
+.alert { display: grid; gap: 2px; margin-block: 16px; padding: 14px 16px; border-radius: 12px; font-size: 14px; }
+.alert-error { border: 1px solid t.$color-danger-border; background: t.$color-danger-soft; color: t.$color-danger; }
+
+@media (max-width: 640px) {
+  .app-header { padding-block: 14px 42px; }
+  .header-content { gap: 12px; align-items: flex-start; }
+  .app-header h1 { font-size: clamp(22px, 7vw, 29px); }
+  .header-description { max-width: 34ch; }
+}
