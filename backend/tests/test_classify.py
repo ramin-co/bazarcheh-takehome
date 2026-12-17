@@ -5,7 +5,7 @@ import pytest
 
 from app.classify import classify_keywords, classify_messages
 from app.config import Settings
-from app.llm import Classification, parse_classification
+from app.llm import Classification, parse_classification, parse_classification_batch
 
 
 @pytest.mark.parametrize(
@@ -41,6 +41,18 @@ def test_routine_refund_keeps_non_high_hint() -> None:
 )
 def test_invalid_llm_classification_is_rejected(text: str) -> None:
     assert parse_classification(text) is None
+
+
+def test_batch_parser_keeps_only_valid_expected_messages() -> None:
+    text = """[
+      {"message_id":"M1","category":"delivery","severity":"medium"},
+      {"message_id":"M2","category":"invented","severity":"high"},
+      {"message_id":"UNKNOWN","category":"account","severity":"high"}
+    ]"""
+
+    assert parse_classification_batch(text, {"M1", "M2"}) == {
+        "M1": Classification(category="delivery", severity="medium")
+    }
 
 
 def test_missing_llm_result_uses_rules(monkeypatch: pytest.MonkeyPatch) -> None:

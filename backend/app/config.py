@@ -23,6 +23,7 @@ class Settings:
     llm_api_key: str | None
     llm_model: str
     llm_timeout_seconds: float
+    llm_batch_size: int = 20
 
 
 def _optional(name: str) -> str | None:
@@ -37,4 +38,5 @@ def get_settings() -> Settings:
         llm_api_key=_optional("LLM_API_KEY"),
         llm_model=os.environ.get("LLM_MODEL", "").strip() or "gpt-4o-mini",
         llm_timeout_seconds=float(os.environ.get("LLM_TIMEOUT_SECONDS", "30")),
+        llm_batch_size=max(1, int(os.environ.get("LLM_BATCH_SIZE", "20"))),
     )
