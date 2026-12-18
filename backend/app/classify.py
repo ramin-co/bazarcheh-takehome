@@ -13,6 +13,7 @@ KEYWORDS: dict[str, tuple[str, ...]] = {
     ),
     "payment": (
         "payment", "paid", "charged", "card", "wallet", "invoice", "factor", "pardakht",
+        "do bar az hesabam kam", "dobar az hesabam kam", "do bar kam shode",
         "پرداخت", "برداشت", "کارت", "کیف پول", "فاکتور", "تراکنش", "درگاه",
     ),
     "delivery": (
@@ -44,7 +45,13 @@ HIGH_SEVERITY_PHRASES: tuple[str, ...] = (
     "تحویل شده ولی", "تحویل خورده", "به دستم نرسیده", "دریافت نکردم",
     "خطرناک", "ناایمن", "آتش گرفت", "برق گرفت", "دود کرد", "منفجر شد",
     "do bar bardasht", "dobar bardasht", "hesab hack", "tahvil shode vali",
+    "do bar az hesabam kam", "dobar az hesabam kam", "do bar kam shode",
 )
+
+
+def has_critical_content(subject: str, body: str) -> bool:
+    text = f"{subject} {body}".lower()
+    return any(phrase in text for phrase in HIGH_SEVERITY_PHRASES)
 
 
 def classify_keywords(subject: str, body: str, severity_hint: str = "") -> Classification:
@@ -57,11 +64,13 @@ def classify_keywords(subject: str, body: str, severity_hint: str = "") -> Class
         category = "other"
 
     hint = str(severity_hint).strip().lower()
-    if hint == "high" or any(phrase in text for phrase in HIGH_SEVERITY_PHRASES):
+    if has_critical_content(subject, body):
         severity = "high"
     elif hint in {"low", "medium"}:
         severity = hint
     else:
+        # A high hint without critical evidence is not enough to create an
+        # urgent alert when the model is unavailable or returns invalid data.
         severity = "medium"
     return Classification(category=category, severity=severity)
 
@@ -87,14 +96,12 @@ def classify_messages(df: pd.DataFrame, settings: Settings) -> pd.Series:
     results = client.classify(batch)
     return pd.Series(
         [
-            Classification(
-                category=results[mid].category if mid in results else rule.category,
-                # Deterministic critical-content rules cannot be downgraded by a model.
-                severity="high" if rule.severity == "high" else (
-                    results[mid].severity if mid in results else rule.severity
-                ),
+            # Only explicit critical content is immutable. severity_hint remains a hint
+            # and may be corrected by a valid model result.
+            rule if has_critical_content(subject, body) else results.get(mid, rule)
+            for mid, subject, body, rule in zip(
+                df["message_id"], df["subject"], df["body"], fallback
             )
-            for mid, rule in zip(df["message_id"], fallback)
         ],
         index=df.index,
         dtype=object,

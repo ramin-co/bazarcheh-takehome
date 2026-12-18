@@ -15,6 +15,7 @@ from app.llm import Classification, parse_classification, parse_classification_b
         ("ورود ناشناس", "حساب من هک شده و ورود ناشناس می‌بینم", "account"),
         ("Delivery", "It says delivered but I never received the parcel", "delivery"),
         ("کالای خطرناک", "دستگاه آتش گرفت و دود کرد", "product_quality"),
+        ("pul do bar kam shod", "pool do bar az hesabam kam shode", "payment"),
     ],
 )
 def test_critical_content_is_high_even_with_low_hint(
@@ -28,6 +29,13 @@ def test_critical_content_is_high_even_with_low_hint(
 def test_routine_refund_keeps_non_high_hint() -> None:
     result = classify_keywords("Refund", "Please return my money", "medium")
     assert result == Classification(category="refund", severity="medium")
+
+
+def test_noncritical_high_hint_is_not_enough_for_urgency() -> None:
+    result = classify_keywords(
+        "Support hours", "When is phone support available?", "high"
+    )
+    assert result == Classification(category="other", severity="medium")
 
 
 @pytest.mark.parametrize(
@@ -52,6 +60,16 @@ def test_batch_parser_keeps_only_valid_expected_messages() -> None:
 
     assert parse_classification_batch(text, {"M1", "M2"}) == {
         "M1": Classification(category="delivery", severity="medium")
+    }
+
+
+def test_batch_parser_accepts_json_code_fence() -> None:
+    text = """```json
+    [{"message_id":"M1","category":"account","severity":"low"}]
+    ```"""
+
+    assert parse_classification_batch(text, {"M1"}) == {
+        "M1": Classification(category="account", severity="low")
     }
 
 
@@ -94,3 +112,53 @@ def test_model_cannot_downgrade_critical_content(monkeypatch: pytest.MonkeyPatch
     )
 
     assert classify_messages(frame, settings).iloc[0].severity == "high"
+
+
+def test_model_can_correct_a_noncritical_high_hint(monkeypatch: pytest.MonkeyPatch) -> None:
+    settings = Settings(2, "https://llm.example/v1", None, "model", 1)
+    frame = pd.DataFrame(
+        [
+            {
+                "message_id": "M1",
+                "subject": "Support hours",
+                "body": "When is phone support available?",
+                "severity_hint": "high",
+            }
+        ]
+    )
+    monkeypatch.setattr(
+        "app.classify.LLMClient.classify",
+        lambda self, messages: {
+            "M1": Classification(category="other", severity="low")
+        },
+    )
+
+    assert classify_messages(frame, settings).iloc[0] == Classification(
+        category="other", severity="low"
+    )
+
+
+def test_model_cannot_move_critical_content_to_wrong_category(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    settings = Settings(2, "https://llm.example/v1", None, "model", 1)
+    frame = pd.DataFrame(
+        [
+            {
+                "message_id": "M1",
+                "subject": "Charged twice",
+                "body": "My card was charged twice",
+                "severity_hint": "medium",
+            }
+        ]
+    )
+    monkeypatch.setattr(
+        "app.classify.LLMClient.classify",
+        lambda self, messages: {
+            "M1": Classification(category="account", severity="low")
+        },
+    )
+
+    assert classify_messages(frame, settings).iloc[0] == Classification(
+        category="payment", severity="high"
+    )
