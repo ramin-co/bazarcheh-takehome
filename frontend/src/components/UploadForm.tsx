@@ -17,12 +17,14 @@ interface UploadSummaryProps {
   file: File;
   messageCount: number;
   analyzedAt: Date;
+  referenceTime: Date | null;
   onNewAnalysis: () => void;
 }
 
 const persianDateTime = new Intl.DateTimeFormat('fa-IR', {
   dateStyle: 'medium',
   timeStyle: 'short',
+  timeZone: 'Asia/Tehran',
 });
 
 export function referenceTimeToUtcIso(value: DateObject | null): string | undefined {
@@ -33,7 +35,13 @@ export function referenceTimeToUtcIso(value: DateObject | null): string | undefi
   return tehranLocalToUtcIso(gregorianTime);
 }
 
-export function UploadSummary({ file, messageCount, analyzedAt, onNewAnalysis }: UploadSummaryProps) {
+export function UploadSummary({
+  file,
+  messageCount,
+  analyzedAt,
+  referenceTime,
+  onNewAnalysis,
+}: UploadSummaryProps) {
   return (
     <section className="card upload-summary" aria-label="فایل تحلیل‌شده" aria-live="polite">
       <div className="upload-summary-file">
@@ -45,6 +53,11 @@ export function UploadSummary({ file, messageCount, analyzedAt, onNewAnalysis }:
             <span>{messageCount.toLocaleString('fa-IR')} پیام</span>
             <span>{(file.size / 1024).toLocaleString('fa-IR', { maximumFractionDigits: 1 })} کیلوبایت</span>
             <span>تحلیل در {persianDateTime.format(analyzedAt)}</span>
+            <span>
+              {referenceTime
+                ? `حالت تاریخی: ${persianDateTime.format(referenceTime)}`
+                : 'حالت زنده با ساعت مرورگر'}
+            </span>
           </div>
         </div>
       </div>

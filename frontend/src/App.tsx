@@ -13,22 +13,33 @@ import type { AnalyzeResult } from './types/api';
 interface CompletedAnalysis {
   file: File;
   analyzedAt: Date;
+  referenceTime: Date | null;
   result: AnalyzeResult;
+}
+
+export function resolveAnalysisNow(referenceTime: string | undefined, browserNow: Date): string {
+  return referenceTime ?? browserNow.toISOString();
 }
 
 export default function App() {
   const analysis = useAnalyzeMessages();
   const { scheme, toggleScheme } = useColorScheme();
-  const now = useMinuteClock();
+  const browserNow = useMinuteClock();
   const [showUploadForm, setShowUploadForm] = useState(true);
   const [completedAnalysis, setCompletedAnalysis] = useState<CompletedAnalysis | null>(null);
 
-  function handleSubmit(file: File, now?: string) {
+  function handleSubmit(file: File, referenceTime?: string) {
+    const requestNow = resolveAnalysisNow(referenceTime, new Date());
     analysis.mutate(
-      { file, now },
+      { file, now: requestNow },
       {
         onSuccess: (result) => {
-          setCompletedAnalysis({ file, analyzedAt: new Date(), result });
+          setCompletedAnalysis({
+            file,
+            analyzedAt: new Date(),
+            referenceTime: referenceTime ? new Date(referenceTime) : null,
+            result,
+          });
           setShowUploadForm(false);
         },
       },
@@ -44,6 +55,8 @@ export default function App() {
     analysis.reset();
     setShowUploadForm(false);
   }
+
+  const effectiveNow = completedAnalysis?.referenceTime ?? browserNow;
 
   return (
     <div className="app-shell">
@@ -63,6 +76,7 @@ export default function App() {
             file={completedAnalysis.file}
             messageCount={completedAnalysis.result.total_unique_messages}
             analyzedAt={completedAnalysis.analyzedAt}
+            referenceTime={completedAnalysis.referenceTime}
             onNewAnalysis={openUploadForm}
           />
         ) : (
@@ -82,14 +96,14 @@ export default function App() {
           <div className="results" aria-live="polite">
             <SummaryTiles
               total={completedAnalysis.result.total_unique_messages}
-              urgent={getAttentionItems(completedAnalysis.result.messages, now)
+              urgent={getAttentionItems(completedAnalysis.result.messages, effectiveNow)
                 .filter((item) => item.minutesLeft <= 0).length}
             />
             <DashboardWorkspace
               categoryCounts={completedAnalysis.result.category_counts}
               total={completedAnalysis.result.total_unique_messages}
               messages={completedAnalysis.result.messages}
-              now={now}
+              now={effectiveNow}
             />
           </div>
         )}

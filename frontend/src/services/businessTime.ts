@@ -111,9 +111,19 @@ export interface AttentionItem {
   minutesLeft: number;
 }
 
+export function isUnansweredAt(message: Message, now: Date): boolean {
+  if (!message.answered_at) return true;
+  const answeredAt = new Date(message.answered_at);
+  return Number.isFinite(answeredAt.getTime()) && answeredAt > now;
+}
+
 export function getAttentionItems(messages: Message[], now: Date): AttentionItem[] {
   return messages
-    .filter((message) => message.needs_attention)
+    .filter((message) => (
+      message.duplicate_of === null
+      && message.severity === 'high'
+      && isUnansweredAt(message, now)
+    ))
     .map((message) => ({ message, minutesLeft: businessMinutesLeft(message.received_at, now) }))
     .sort((left, right) => left.minutesLeft - right.minutesLeft);
 }

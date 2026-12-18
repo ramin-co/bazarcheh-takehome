@@ -1,7 +1,7 @@
 import { businessMinutesBetween, businessMinutesLeft, getAttentionItems } from './businessTime';
 import type { Message } from '../types/api';
 
-function message(messageId: string, receivedAt: string, needsAttention = true): Message {
+function message(messageId: string, receivedAt: string, overrides: Partial<Message> = {}): Message {
   return {
     message_id: messageId,
     category: 'delivery',
@@ -16,7 +16,8 @@ function message(messageId: string, receivedAt: string, needsAttention = true): 
     body: 'متن پیام',
     severity: 'high',
     severity_hint: null,
-    needs_attention: needsAttention,
+    needs_attention: true,
+    ...overrides,
   };
 }
 
@@ -53,11 +54,24 @@ describe('getAttentionItems', () => {
     const items = getAttentionItems([
       message('closest', '2026-10-26T09:30:00Z'),
       message('overdue', '2026-10-26T06:30:00Z'),
-      message('excluded', '2026-10-26T05:30:00Z', false),
+      message('excluded', '2026-10-26T05:30:00Z', { severity: 'medium' }),
     ], now);
 
     expect(items.map((item) => item.message.message_id)).toEqual(['overdue', 'closest']);
     expect(items.map((item) => item.minutesLeft)).toEqual([-120, 60]);
     expect(items.filter((item) => item.minutesLeft <= 0)).toHaveLength(1);
+  });
+
+  it('derives unanswered status from the live clock instead of the upload snapshot', () => {
+    const messages = [
+      message('answered', '2026-10-26T06:30:00Z', { answered_at: '2026-10-26T09:00:00Z' }),
+      message('future-answer', '2026-10-26T06:30:00Z', { answered_at: '2026-10-26T11:00:00Z' }),
+      message('duplicate', '2026-10-26T06:30:00Z', { duplicate_of: 'original' }),
+      message('snapshot-false', '2026-10-26T06:30:00Z', { needs_attention: false }),
+    ];
+
+    expect(getAttentionItems(messages, new Date('2026-10-26T10:00:00Z'))
+      .map((item) => item.message.message_id))
+      .toEqual(['future-answer', 'snapshot-false']);
   });
 });

@@ -7,6 +7,7 @@ import CategoryBreakdown from './components/CategoryBreakdown';
 import UploadForm, { referenceTimeToUtcIso, UploadSummary } from './components/UploadForm';
 import MessagesTable from './components/MessagesTable';
 import ThemeToggle from './components/ThemeToggle';
+import { resolveAnalysisNow } from './App';
 import type { Message } from './types/api';
 
 describe('ThemeToggle', () => {
@@ -53,14 +54,24 @@ describe('UploadSummary', () => {
         file={file}
         messageCount={24}
         analyzedAt={new Date('2026-12-17T10:00:00Z')}
+        referenceTime={null}
         onNewAnalysis={onNewAnalysis}
       />,
     );
 
     expect(screen.getByText('messages.csv')).toBeInTheDocument();
     expect(screen.getByText(/۲۴ پیام/)).toBeInTheDocument();
+    expect(screen.getByText('حالت زنده با ساعت مرورگر')).toBeInTheDocument();
     screen.getByRole('button', { name: 'تحلیل فایل جدید' }).click();
     expect(onNewAnalysis).toHaveBeenCalledOnce();
+  });
+});
+
+describe('resolveAnalysisNow', () => {
+  it('uses the browser clock unless a historical reference is selected', () => {
+    const browserNow = new Date('2026-10-26T10:30:00Z');
+    expect(resolveAnalysisNow(undefined, browserNow)).toBe('2026-10-26T10:30:00.000Z');
+    expect(resolveAnalysisNow('2026-04-15T07:00:00Z', browserNow)).toBe('2026-04-15T07:00:00Z');
   });
 });
 

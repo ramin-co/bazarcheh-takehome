@@ -16,7 +16,7 @@ export default function SummaryTiles({ total, urgent }: Props) {
       <div className="card tile urgent" data-testid="urgent-count">
         <div className="tile-icon tile-icon-danger" aria-hidden="true">!</div>
         <div>
-          <div className="tile-label">پیام‌های فوری</div>
+          <div className="tile-label">کل پیام‌های فوری</div>
           <div className="tile-value" data-testid="urgent">{urgent.toLocaleString('fa-IR')}</div>
         </div>
       </div>
