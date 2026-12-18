@@ -1,48 +1,30 @@
 # Bazarcheh Support Dashboard — Write-up
 
-## The real problem
+## Problem and assumptions
 
-Sara needs a trustworthy triage view, not only a CSV dashboard: duplicate messages must not distort totals, high-severity unanswered messages must be prioritized against a two-business-hour SLA, and the result must remain current without repeatedly spending the limited LLM quota. Draft replies are assistive only; Sara remains the decision-maker and nothing is sent automatically.
+Sara needs a trustworthy triage tool, not merely a CSV viewer: duplicate messages must not inflate totals, serious unanswered cases must be prioritized against a two-business-hour promise, and the screen must stay current without repeatedly consuming LLM quota. Draft replies are assistive; Sara edits and approves them, and nothing is sent automatically.
 
-## Assumptions
+I treat Tehran business time as Saturday–Wednesday, 09:00–17:00, excluding the listed 1405 holidays; exactly zero minutes remaining is overdue. A resend is the same normalized body from the same customer, with the earliest occurrence canonical. `severity_hint` is evidence, not truth. The browser clock drives the live dashboard; CLI `--now` remains fixed UTC for reproducible jobs.
 
-- Tehran business time is Saturday–Wednesday, 09:00–17:00, excluding the 1405 holidays listed in `README.md`; exactly zero business minutes left is overdue.
-- A resend means the same normalized body from the same customer; the earliest occurrence is canonical.
-- `severity_hint` is only a hint because the evaluation data contains content whose apparent severity conflicts with it.
-- Browser time drives the live attention view, while CLI `--now` remains the fixed UTC reference for reproducible batch output.
+## What was wrong and how I found it
 
-## Existing problems and how they were found
+- README/code comparison found a 24-hour Compose SLA, Monday–Friday UTC arithmetic, and no holiday handling.
+- Sampling both exports exposed Jalali timestamps and Persian/Arabic order digits unsupported by the ISO parser and ASCII-only regex.
+- Data-flow tracing showed parsed LLM severity was discarded while urgency trusted `severity_hint`; duplicates and category totals could therefore mislead Sara.
+- UI tracing found the attention list contained only already-overdue IDs, used wall-clock minutes, sorted by ID, and never refreshed.
+- Draft-path inspection found eager LLM calls, fixed English output, no deterministic safety validation, and no blocked-200 fallback.
+- Rendering and contract review found unsafe HTML rendering, missing editable/approve/warning QA hooks, and missing delivery artifacts.
 
-- Code/contract comparison found `URGENT_SLA_BUSINESS_HOURS: "24"` in Compose instead of 2.
-- Boundary inspection of `sla.py` and its tests found a Monday–Friday UTC calendar, no Tehran conversion, and no holidays; the product requires Saturday–Wednesday Tehran time.
-- Sampling the provided CSVs found Jalali answered timestamps and Persian/Arabic order digits that the ISO-only parser and `[0-9]` order regex cannot handle.
-- Data-flow tracing found LLM severity is parsed but discarded, while urgency trusts `severity_hint` exclusively.
-- UI tracing found the attention list contains only already-urgent IDs, uses elapsed wall-clock minutes, is not refreshed by a timer, and is sorted by ID rather than SLA position.
-- Draft-path tracing found eager draft prefetching, a fixed English language, no safety validation, and no required blocked-200 fallback when the LLM is unavailable.
-- Rendering review found untrusted customer text reaches `dangerouslySetInnerHTML`, creating an XSS risk.
-- Contract review found missing editable draft/approve/warning hooks and missing deliverables (`predictions.csv` and `AI_LOGS/`).
+## Decisions and implementation
 
-## Scope decisions
+I kept the single-screen architecture, same-origin API proxy, and CLI schema. Backend business-time calculations now use Tehran, the correct workweek, and all supplied holidays; `persiantools` handles Jalali conversion and digit normalization. Classification uses quota-conscious batches, validates every returned ID/category/severity, and falls back per item. Explicit double-charge, account-takeover, delivered-but-missing, and dangerous-product patterns cannot be downgraded or miscategorized by a model. Duplicates inherit classification but never enter attention or urgent counts.
 
-- Keep the single-screen React architecture and same-origin Nginx proxy; avoid routing and global application state.
-- Use TanStack Query mutations for explicit analyze/draft POST actions, never for the minute clock.
-- Use Sass with a small partial structure; do not introduce a component framework or speculative design system.
-- Preserve the required CLI schema and QA attributes while correcting the underlying calculations.
+Drafts run only after a click. Customer text is isolated as untrusted input; language is detected; missing configuration, timeouts, and provider failures return `200 blocked`. Deterministic output checks reject empty drafts and promises involving refunds, compensation, money, amounts, or dates. Approval only copies the edited text.
 
-## AI judgment and validation
+The Persian RTL frontend uses TanStack Query mutations, safe React text nodes, live Tehran business-minute calculations, one local minute timer, and no polling or LLM calls. The browser clock is sent with live analysis; attention eligibility, ordering, and the urgent total are re-derived from the same current time. An explicitly selected Jalali reference time creates a clearly labelled fixed historical view. The UI also provides category filtering, tabs, pagination, responsive tables/cards, Persian error mapping, and persisted light/dark themes. Sass is split by component; no routing, global state, or component framework was added.
 
-AI suggestions are treated as hypotheses, especially around Jalali conversion, severity, mixed-language classification, and reply safety. A stratified review of the evaluation output exposed false urgent results: an earlier rule treated every `severity_hint=high` as authoritative, including routine invoice and support-hours questions, and a Finglish double charge was categorized as account access. The hint is now only fallback evidence, explicit critical patterns are protected from model downgrade/miscategorization, fenced JSON from compatible providers is accepted, and Persian/English/Finglish edge cases are contract-tested. The final evaluation output has 332 rows for 332 nonblank messages and three reviewed urgent cases: one delivered-but-missing parcel and two duplicate charges. Draft safety combines restrictive instructions with deterministic checks for promises involving money, refunds, compensation, amounts, or dates; prompt-injection, provider failure, and timeout cases return a blocked draft.
+## AI mistakes and validation
 
-## Implementation log
+AI output was treated as a hypothesis. A stratified review of `eval_messages.csv` exposed false urgent results because an early rule made every `severity_hint=high` authoritative, including routine invoice and support-hours questions. It also categorized a Finglish duplicate charge as account access. The hint is now non-authoritative, explicit critical patterns are protected, and fenced JSON from OpenAI-compatible providers is accepted.
 
-- Added project-specific frontend working rules covering the lightweight folder boundaries, React Query mutations, Sass, RTL/mixed-direction rendering, QA hooks, live-clock isolation, and safe handling of untrusted text. No product behavior has been changed yet.
-- Corrected the Compose SLA default to two hours; replaced UTC Monday–Friday arithmetic with the Saturday–Wednesday Tehran calendar and all listed 1405 holidays; added ISO/Jalali timestamp parsing with explicit invalid-row errors; and normalized Persian/Arabic order digits. `persiantools` owns calendar/digit conversion instead of custom date arithmetic. Real-data CLI verification succeeded and all 25 backend tests passed, including invalid Esfand and the exact two-hour boundary.
-- Classification now returns both category and validated severity. Deterministic Persian/English/Finglish rules provide an offline fallback and prevent an LLM from downgrading or miscategorizing clear double-charge, account-takeover, missing-delivery, or safety cases; a valid model may correct a noncritical `severity_hint`, and malformed/provider-failed results fall back per message. `needs_attention` means canonical + high severity + unanswered, while duplicates inherit classification without entering the queue. API details expose inferred severity, original hint, and attention state; the CLI schema remains unchanged and category counts always include all six categories.
-- Draft generation is now strictly click-triggered: analysis no longer prefetches or spends LLM quota. The API detects Persian/English, isolates customer text as untrusted input, applies a restrictive system prompt, and deterministically blocks empty output or promises involving refunds, compensation, amounts, and dates. Missing configuration, provider errors, and timeouts return the required HTTP 200 blocked contract. The dependency-free HTTP client was contract-tested against Groq's OpenAI-compatible `/chat/completions` shape; a live call remains pending because no endpoint, key, or model is configured. All 49 backend tests passed.
-- LLM classification now sends bounded batches (20 messages by default, configurable with `LLM_BATCH_SIZE`) instead of one quota-consuming request per message. Inputs are JSON-delimited as untrusted data; returned IDs, categories, and severities are validated independently, so missing or malformed items fall back to deterministic rules without discarding valid neighbors. All 51 backend tests passed.
-- The frontend now follows explicit transport, React Query mutation, provider, shared-type, service, pure-utility, and Sass boundaries without adding global state or routing. Analyze and per-row draft POSTs do not retry; the responsive Persian/RTL workspace uses category filters, paginated attention/messages tabs, isolated mixed-direction fields, and safe React text nodes. Backend/provider errors map to safe Persian copy. Drafts are editable and approval only copies Sara's final text.
-- After a successful upload, the large form collapses into a compact source summary with the file name, size, message count, analysis time, and an explicit new-analysis action. Reopening the form keeps the current dashboard visible, and failed replacement uploads do not discard the last successful result.
-- The upload flow now supports a clear click/drop zone with selected-file feedback. Its optional reference-time input uses a Persian/Jalali calendar and Tehran clock, then converts the selected value to UTC before calling the API. This preserves the backend/CLI ISO contract and fixes the previous 3.5-hour shift caused by labeling a zone-less browser value as UTC.
-- Sass ownership is component-based: every rendered dashboard component has a matching partial, while tokens, document defaults, page layout, and genuinely shared primitives remain centralized. The previous monolithic component stylesheet was removed.
-- Added an accessible light/dark appearance switch that starts from the saved preference or operating-system setting and persists the user's choice. Semantic color tokens now cover cards, filters, tables, upload controls, errors, and the Jalali calendar in both themes; the header control and dashboard layouts remain compact at mobile and desktop widths.
-- The attention queue now derives remaining and overdue minutes from Tehran business time, excluding nights, Thursdays, Fridays, and the listed 1405 holidays. A local one-minute clock re-sorts the queue and updates the urgent total from the same calculation without uploading again or making API/LLM calls.
+Tests cover Tehran boundaries, holidays, exact two-hour urgency, Jalali parsing, Persian digits, deduplication, malformed/partial LLM output, provider failure, prompt injection, unsafe drafts, live minute updates, ordering, RTL/mixed text, and required QA hooks. The final `predictions.csv` has 332 rows for 332 nonblank messages; all IDs and allowed values were validated. Its three urgent cases were manually reviewed: one delivered-but-missing parcel and two duplicate charges. Detailed AI-assisted work history is in `AI_LOGS/`.
